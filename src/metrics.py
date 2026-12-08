@@ -41,7 +41,13 @@ def score_sample(gt_answer: str, answer_text: str, reverse_gt_val: bool, logger=
     state tracking rather than line formatting.
     """
     if collapse_newlines:
-        answer_text = " ".join(answer_text.split())
+        # keep only answer-enumeration lines: drop echoes of the question
+        # ("...=?...") so they cannot be confused with the enumeration;
+        # conflicting duplicate states still make the response unparseable
+        # (upstream assertion), and extra/missing states still zero Step-EM
+        # (exact dict equality).
+        kept = [ln for ln in answer_text.splitlines() if "=?" not in ln]
+        answer_text = " ".join(" ".join(kept).split())
     resp = pseudo_response(answer_text)
     # binary full-state match (Step-EM)
     _, step_em, _, parseable = process_gt_answer_response(

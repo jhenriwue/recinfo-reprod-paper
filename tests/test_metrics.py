@@ -88,6 +88,32 @@ def test_self_verification():
           f"{len(TABLE1_CONFIGS) + len(TABLE2_CONFIGS)} configs (Step-EM=1, deterministic)")
 
 
+def test_lenient_parsing():
+    gt = "OPENED(BOX-0)=True.OPENED(BOX-1)=False.OBTAINED(KEY-0)=True.OBTAINED(KEY-1)=False."
+    # multi-line enumeration: strict sees only the first line, lenient all
+    multi = "OPENED(BOX-0)=True.\nOPENED(BOX-1)=False.\nOBTAINED(KEY-0)=True.\nOBTAINED(KEY-1)=False."
+    step_s, state_s, _ = score_sample(gt, multi, False)
+    step_l, state_l, _ = score_sample(gt, multi, False, collapse_newlines=True)
+    assert step_s == 0 and state_s == 0.25, (step_s, state_s)
+    assert step_l == 1 and state_l == 1, (step_l, state_l)
+    # echoed question lines ("=?") are ignored by the lenient parser
+    echo = ("Question: OPENED(BOX-0)=?OPENED(BOX-1)=?\n" + multi)
+    step_l, state_l, parse_l = score_sample(gt, echo, False, collapse_newlines=True)
+    assert step_l == 1 and state_l == 1 and parse_l == 1
+    # conflicting states remain unparseable in lenient mode
+    conflict = "OPENED(BOX-0)=True.\nOPENED(BOX-0)=False."
+    _, _, parse_l = score_sample(gt, conflict, False, collapse_newlines=True)
+    assert parse_l == 0
+    # extra/missing states still zero Step-EM
+    extra = multi + "\nOPENED(BOX-2)=False."
+    step_l, _, _ = score_sample(gt, extra, False, collapse_newlines=True)
+    assert step_l == 0
+    missing = "OPENED(BOX-0)=True.\nOPENED(BOX-1)=False.\nOBTAINED(KEY-0)=True."
+    step_l, state_l, _ = score_sample(gt, missing, False, collapse_newlines=True)
+    assert step_l == 0 and abs(state_l - 0.75) < 1e-9
+    print("ok  lenient parsing: question echo ignored, conflicts NP, extra/missing zero Step-EM")
+
+
 def _flip(answer: str) -> str:
     return (answer.replace("=True", "=__T__").replace("=False", "=True")
             .replace("=__T__", "=False"))
@@ -99,5 +125,6 @@ if __name__ == "__main__":
     test_counterfactual()
     test_unparseable()
     test_state_count_mismatch()
+    test_lenient_parsing()
     test_self_verification()
     print("\nALL PHASE-A TESTS PASSED")
