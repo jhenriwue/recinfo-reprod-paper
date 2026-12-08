@@ -31,8 +31,17 @@ def pseudo_response(text: str, model: str = "local-chat"):
     }
 
 
-def score_sample(gt_answer: str, answer_text: str, reverse_gt_val: bool, logger=NULL_LOGGER):
-    """Return (step_em, state_em, parseable) for one sample."""
+def score_sample(gt_answer: str, answer_text: str, reverse_gt_val: bool, logger=NULL_LOGGER,
+                 collapse_newlines: bool = False):
+    """Return (step_em, state_em, parseable) for one sample.
+
+    collapse_newlines=False follows upstream verbatim: the parser keeps only
+    the first line of the answer (Appendix D behavior). True is a lenient
+    variant that joins a multi-line enumeration before parsing, scoring
+    state tracking rather than line formatting.
+    """
+    if collapse_newlines:
+        answer_text = " ".join(answer_text.split())
     resp = pseudo_response(answer_text)
     # binary full-state match (Step-EM)
     _, step_em, _, parseable = process_gt_answer_response(
