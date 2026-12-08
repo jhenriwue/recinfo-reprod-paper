@@ -1,0 +1,13 @@
+name: situational-repro
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pandas
+  - matplotlib
+  - tqdm
+  - pip
+  - pip:
+      - openai>=1.0
+      - pypdf
+      - tiktoken
