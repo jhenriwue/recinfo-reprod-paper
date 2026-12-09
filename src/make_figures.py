@@ -111,7 +111,8 @@ def main():
                 plt.ylim(-0.05, 1.05)
                 plt.legend(fontsize=8)
                 plt.tight_layout()
-                out = os.path.join(fig_dir, f"fig2_{shots}shot_{subset}_{parsing}.png")
+                out = os.path.join(
+                    fig_dir, f"fig2_{args.model}_{shots}shot_{subset}_{parsing}.png")
                 plt.savefig(out, dpi=150)
                 plt.close()
                 print("written", out)
